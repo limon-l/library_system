@@ -1,0 +1,207 @@
+1. authors
+
+CREATE TABLE authors (
+    author_id INT PRIMARY KEY AUTO_INCREMENT,
+    name VARCHAR(100) NOT NULL,
+    country VARCHAR(50) NOT NULL
+);
+
+
+
+3. books
+
+CREATE TABLE books (
+    book_id INT PRIMARY KEY AUTO_INCREMENT,
+    title VARCHAR(200) NOT NULL,
+    author_id INT NOT NULL,
+    available_copies INT DEFAULT 5,
+    FOREIGN KEY (author_id) REFERENCES authors(author_id)
+);
+
+
+3. members 
+
+CREATE TABLE members (
+    member_id INT PRIMARY KEY AUTO_INCREMENT,
+    name VARCHAR(100) NOT NULL,
+    phone VARCHAR(15) UNIQUE NOT NULL,
+    join_date DATE DEFAULT (CURRENT_DATE)
+);
+
+
+4. borrowings
+
+CREATE TABLE borrowings (
+    borrow_id INT PRIMARY KEY AUTO_INCREMENT,
+    member_id INT NOT NULL,
+    book_id INT NOT NULL,
+    borrow_date DATE DEFAULT (CURRENT_DATE),
+    return_date DATE,
+    FOREIGN KEY (member_id) REFERENCES members(member_id),
+    FOREIGN KEY (book_id) REFERENCES books(book_id)
+);
+
+
+
+
+
+
+
+
+
+
+# বাংলায় BCNF (বয়েস-কড নরমাল ফর্ম) বিশ্লেষণ
+
+## 🌟 BCNF কী?
+BCNF হল ডাটাবেজ নরমালাইজেশনের সর্বোচ্চ স্তর, যেখানে:
+- প্রত্যেক ডিটারমিনেন্ট হবে একটি সুপারকী
+- ডাটার মধ্যে কোনো অনাবশ্যক নির্ভরতা থাকবে না
+
+## 🔍 আমাদের লাইব্রেরি সিস্টেমে BCNF কীভাবে কাজ করে?
+
+### ১. লেখক (Authors) টেবিল
+```sql
+CREATE TABLE authors (
+    author_id INT PRIMARY KEY AUTO_INCREMENT,
+    name VARCHAR(100) NOT NULL,
+    country VARCHAR(50) NOT NULL,
+    email VARCHAR(100) UNIQUE
+);
+```
+
+#### ফাংশনাল নির্ভরতা
+- author_id → {name, country, email}
+- email → author_id
+
+**BCNF অনুপালন:**
+- author_id হল প্রাথমিক কী (সুপারকী)
+- ইমেইল হল অনন্য (কেন্ডিডেট কী)
+- সকল অ-কী বৈশিষ্ট্য কেন্ডিডেট কী উপর নির্ভর
+
+### ২. বই (Books) টেবিল
+```sql
+CREATE TABLE books (
+    book_id INT PRIMARY KEY AUTO_INCREMENT,
+    title VARCHAR(200) NOT NULL,
+    author_id INT NOT NULL,
+    available_copies INT DEFAULT 5,
+    FOREIGN KEY (author_id) REFERENCES authors(author_id)
+);
+```
+
+#### ফাংশনাল নির্ভরতা
+- book_id → {title, author_id, available_copies}
+- {author_id, title} → book_id
+
+**BCNF অনুপালন:**
+- book_id হল প্রাথমিক কী (সুপারকী)
+- সকল বৈশিষ্ট্য book_id বা কেন্ডিডেট কী উপর নির্ভর
+
+### ৩. সদস্য (Members) টেবিল
+```sql
+CREATE TABLE members (
+    member_id INT PRIMARY KEY AUTO_INCREMENT,
+    name VARCHAR(100) NOT NULL,
+    phone VARCHAR(15) UNIQUE NOT NULL,
+    email VARCHAR(100) UNIQUE,
+    join_date DATE DEFAULT (CURRENT_DATE)
+);
+```
+
+#### ফাংশনাল নির্ভরতা
+- member_id → {name, phone, email, join_date}
+- phone → member_id
+- email → member_id
+
+**BCNF অনুপালন:**
+- member_id হল প্রাথমিক কী
+- ফোন এবং ইমেইল হল অনন্য (কেন্ডিডেট কী)
+- সকল অ-কী বৈশিষ্ট্য কেন্ডিডেট কী উপর নির্ভর
+
+### ৪. ধার দেওয়া (Borrowings) টেবিল
+```sql
+CREATE TABLE borrowings (
+    borrow_id INT PRIMARY KEY AUTO_INCREMENT,
+    member_id INT NOT NULL,
+    book_id INT NOT NULL,
+    borrow_date DATE DEFAULT (CURRENT_DATE),
+    return_date DATE,
+    status ENUM('borrowed', 'returned', 'overdue') DEFAULT 'borrowed',
+    FOREIGN KEY (member_id) REFERENCES members(member_id),
+    FOREIGN KEY (book_id) REFERENCES books(book_id)
+);
+```
+
+#### ফাংশনাল নির্ভরতা
+- borrow_id → {member_id, book_id, borrow_date, return_date, status}
+- {member_id, book_id, borrow_date} → borrow_id
+
+**BCNF অনুপালন:**
+- borrow_id হল প্রাথমিক কী (সুপারকী)
+- কম্পোজিট কী কোনো অতিরিক্ত নির্ভরতা প্রতিরোধ করে
+
+### ৫. জরিমানা (Fines) টেবিল
+```sql
+CREATE TABLE fines (
+    fine_id INT PRIMARY KEY AUTO_INCREMENT,
+    borrow_id INT NOT NULL,
+    amount DECIMAL(10,2) NOT NULL,
+    paid_status BOOLEAN DEFAULT FALSE,
+    FOREIGN KEY (borrow_id) REFERENCES borrowings(borrow_id)
+);
+```
+
+#### ফাংশনাল নির্ভরতা
+- fine_id → {borrow_id, amount, paid_status}
+- borrow_id → {amount, paid_status}
+
+**BCNF অনুপালন:**
+- fine_id হল প্রাথমিক কী
+- borrow_id এর সাথে জরিমানার বিশদ বিবরণের অনন্য সম্পর্ক
+
+## 🌈 BCNF এর সুবিধাসমূহ
+
+### ১. ন্যূনতম ডাটা পুনরাবৃত্তি
+- প্রত্যেক তথ্য শুধুমাত্র একবার সংরক্ষিত
+- স্টোরেজ খরচ কমায়
+
+### ২. ডাটা সত্যতা
+- কঠোর নির্ভরতার নিয়ম
+- ইনসার্ট/আপডেট/ডিলিট-এর সময় ত্রুটি প্রতিরোধ
+
+### ৩. লচীলা কোয়েরি
+- পরিষ্কার, নরমালাইজড struture
+- কোয়েরি লেখা এবং অপ্টিমাইজ করা সহজ
+
+### ৪. সম্প্রসারণ সক্ষমতা
+- নতুন ফিচার যোগ করতে সহজ
+- ন্যূনতম কাঠামোগত পরিবর্তন
+
+## 💡 নরমালাইজেশনের ধাপসমূহ
+
+### ১ম ধাপ (১NF): পরমাণু মান
+- পুনরাবৃত্তিমূলক গ্রুপ দূর করা
+- একক-মান সেল নিশ্চিত করা
+
+### ২য় ধাপ (২NF): আংশিক নির্ভরতা দূরীকরণ
+- পূর্ণ কী নির্ভরতার ভিত্তিতে টেবিল আলাদা করা
+
+### ৩য় ধাপ (৩NF): পরিবাহী নির্ভরতা দূরীকরণ
+- অ-কী বৈশিষ্ট্যের উপর নির্ভরতা দূর করা
+
+### শেষ ধাপ (BCNF): চরম নরমালাইজেশন
+- প্রত্যেক ডিটারমিনেন্ট যেন কেন্ডিডেট কী হয়
+
+## 🎓 বাস্তব জীবনের তুলনা
+BCNF কে এক লাইব্রেরিতে সাজানো বইয়ের মতো ভাবুন:
+- প্রত্যেক বইয়ের অনন্য আইডি
+- লেখকদের স্বতন্ত্র পরিচয়
+- সদস্যদের ব্যক্তিগত রেকর্ড
+- ধার দেওয়ার তথ্য সঠিকভাবে ট্র্যাক করা
+
+## 🚀 উপসংহার
+আমাদের লাইব্রেরি ব্যবস্থাপনা সিস্টেম BCNF অর্জন করেছে:
+- কঠোর কী ব্যবস্থাপনা
+- পরিষ্কার বৈশিষ্ট্য নির্ভরতা
+- ন্যূনতম পুনরাবৃত্তি
+- শক্ত ডাটা সত্যতা যন্ত্রাংশ

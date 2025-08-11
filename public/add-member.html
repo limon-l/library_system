@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <title>Add Member - Library System</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+    <div class="container">
+        <h1>Add New Member</h1>
+        <a href="index.html">← Back to Home</a>
+
+        <div class="section">
+            <form id="addMemberForm">
+                <input type="text" id="name" placeholder="Member Name" required>
+                <input type="tel" id="phone" placeholder="Phone Number" pattern="[0-9]{10}" required>
+                <button type="submit">Add Member</button>
+            </form>
+            <div id="message"></div>
+        </div>
+    </div>
+
+    <script>
+        document.getElementById('addMemberForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+
+            const data = {
+                name: document.getElementById('name').value,
+                phone: document.getElementById('phone').value
+            };
+
+            try {
+                const response = await fetch('/api/members', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(data)
+                });
+
+                const result = await response.json();
+                const messageDiv = document.getElementById('message');
+
+                if (response.ok) {
+                    messageDiv.innerHTML = '<p style="color: green;">Member added successfully!</p>';
+                    e.target.reset();
+
+                    // Optional: Redirect to index or refresh members
+                    window.location.href = 'index.html';
+                } else {
+                    messageDiv.innerHTML = `<p style="color: red;">Error: ${result.error}</p>`;
+                }
+            } catch (error) {
+                console.error('Error:', error);
+                document.getElementById('message').innerHTML =
+                    `<p style="color: red;">Network error. Please try again.</p>`;
+            }
+        });
+    </script>
+</body>
+
+</html>
